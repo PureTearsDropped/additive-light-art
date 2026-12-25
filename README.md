@@ -47,7 +47,13 @@ python generate.py --name mine --seed 7         # a different flower
 | `--out`, `--name` | output folder and file prefix | `samples`, `art` |
 
 Each run writes `<name>_light.png` (RGB), `<name>_paper.png` (RGBA,
-transparent ground) and `<name>_preview.jpg`.
+transparent ground), `<name>_clear.png` (RGBA) and `<name>_preview.jpg`.
+
+`<name>_clear.png` is the light itself with the black ground removed: the
+empty ground is transparent and the full-overlap centre stays white. Alpha
+is each pixel's brightest channel, so placing it over black gives back
+`<name>_light.png`. On a light ground the dim outer petals look pale,
+because they are mostly transparent.
 
 Output is deterministic for a given set of options. Across numpy versions a
 handful of pixels may differ by 1/255 from floating-point rounding.

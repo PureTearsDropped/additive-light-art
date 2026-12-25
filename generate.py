@@ -11,6 +11,7 @@ pixel's departure from neutral becomes colour, and full overlap stays white.
 Outputs (PNG, SIZE x SIZE), prefixed by --name:
   <name>_light.png     additive light on black (RGB)
   <name>_paper.png     translation for a white ground (RGBA, transparent ground)
+  <name>_clear.png     the light itself on a transparent ground (RGBA, white centre)
   <name>_preview.jpg   paper (on white) and light side by side
 
 Code: 0BSD. Generated images: CC0 1.0.
@@ -156,6 +157,19 @@ def paper(srgb, ink):
                            (255 * alpha + .5).astype('uint8')[:, :, None]], axis=2)
 
 
+def clear(srgb):
+    """RGBA of the light with the black ground removed.
+
+    Alpha is the pixel's brightest channel and the colour is divided by it, so
+    the empty ground is fully transparent, the full-overlap centre is opaque
+    white, and compositing over black gives back the light image.
+    """
+    alpha = np.max(srgb, axis=2)
+    rgb = np.clip(srgb / np.maximum(alpha[:, :, None], 1e-5), 0, 1)
+    return np.concatenate([(255 * rgb + .5).astype('uint8'),
+                           (255 * alpha + .5).astype('uint8')[:, :, None]], axis=2)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', type=Path, default=Path('samples'))
@@ -197,10 +211,12 @@ def main():
     srgb = linear_to_srgb(render_light(axes, args.size, extent, EDGE, args.softness, args.falloff))
     light = Image.fromarray(np.uint8(np.clip(srgb * 255 + 0.5, 0, 255)), 'RGB')
     pap = Image.fromarray(paper(srgb, args.ink), 'RGBA')
+    clr = Image.fromarray(clear(srgb), 'RGBA')
 
     args.out.mkdir(parents=True, exist_ok=True)
     light.save(args.out / f'{args.name}_light.png', optimize=True)
     pap.save(args.out / f'{args.name}_paper.png', optimize=True)
+    clr.save(args.out / f'{args.name}_clear.png', optimize=True)
 
     side = 800
     board = Image.new('RGB', (2 * side, side), 'white')
